@@ -18,3 +18,8 @@
 ^LICENSE\.md$
 ^vignettes/articles$
 ^tools/logo$
+^tools/vendor\.R$
+^tools/cran-build\.sh$
+^src/rust/vendor$
+^cran-comments\.md$
+^CRAN-SUBMISSION$

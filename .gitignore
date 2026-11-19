@@ -11,3 +11,7 @@ fixtures/.venv-*/
 fixtures/repos/
 fixtures/expected/
 fixtures/manifest.json
+# tools/vendor.R output, for CRAN tarballs only
+src/rust/vendor.tar.xz
+src/rust/vendor-config.toml
+src/rust/vendor/
