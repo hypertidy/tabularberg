@@ -27,6 +27,11 @@ CARGOTMP = $(CURDIR)/.cargo
 # need Windows 10 anyway. https://github.com/mdsumner/windows-rust-tls-exit
 AWSLC_CFLAGS = -D_WIN32_WINNT=0x0A00 $(AWS_LC_SYS_CFLAGS)
 
+# --ignore-rust-version: icechunk 2.3 declares rust-version 1.95, which cargo
+# enforces for dependencies, but builds and passes the tests with the older
+# rustc in DESCRIPTION (the floor tools/config.R checks). CRAN's Windows
+# machines carry rustc 1.92.
+
 $(STATLIB):
 	mkdir -p $(TARGET_DIR)/libgcc_mock
 	touch $(TARGET_DIR)/libgcc_mock/libgcc_eh.a
@@ -39,7 +44,7 @@ $(STATLIB):
 	export PATH="$(PATH):$(USERPROFILE)/.cargo/bin" && \
 	export LIBRARY_PATH="$(LIBRARY_PATH);$(CURDIR)/$(TARGET_DIR)/libgcc_mock" && \
 	export AWS_LC_SYS_CFLAGS="$(AWSLC_CFLAGS)" && \
-	cargo build @OFFLINE@ --target=$(TARGET) --no-default-features --features @FEATURES@ --lib @PROFILE@ \
+	cargo build @OFFLINE@ --ignore-rust-version --target=$(TARGET) --no-default-features --features @FEATURES@ --lib @PROFILE@ \
 		--manifest-path=./rust/Cargo.toml --target-dir $(TARGET_DIR)
 
 rust_clean: $(SHLIB)

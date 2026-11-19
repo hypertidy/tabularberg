@@ -2,7 +2,10 @@
 name = "tabularberg"
 version = "0.0.1"
 edition = "2024"
-rust-version = "1.95"
+# The tested floor, as in DESCRIPTION. icechunk declares 1.95 but builds with
+# 1.89 (crc-fast's AVX-512 target features need 1.89); the Makevars pass
+# --ignore-rust-version so cargo doesn't refuse on its declaration.
+rust-version = "1.89"
 publish = false
 
 [lib]

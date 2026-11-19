@@ -11,6 +11,10 @@ $(SHLIB): $(STATLIB)
 
 CARGOTMP = $(CURDIR)/.cargo
 
+# --ignore-rust-version: icechunk 2.3 declares rust-version 1.95, which cargo
+# enforces for dependencies, but builds and passes the tests with the older
+# rustc in DESCRIPTION (the floor tools/config.R checks). CRAN's Windows and
+# macOS machines carry rustc 1.91-1.93.
 $(STATLIB):
 	if [ -f ./rust/vendor.tar.xz ]; then \
 		tar xf rust/vendor.tar.xz -C rust && \
@@ -19,7 +23,7 @@ $(STATLIB):
 		export CARGO_HOME=$(CARGOTMP); \
 	fi; \
 	export PATH="$(PATH):$(HOME)/.cargo/bin" && \
-	@MACOS_TARGET@cargo build @OFFLINE@ --no-default-features --features @FEATURES@ --lib @PROFILE@ \
+	@MACOS_TARGET@cargo build @OFFLINE@ --ignore-rust-version --no-default-features --features @FEATURES@ --lib @PROFILE@ \
 		--manifest-path=./rust/Cargo.toml --target-dir $(TARGET_DIR)
 
 rust_clean: $(SHLIB)
