@@ -13,6 +13,7 @@ ic_compiled_features_ <- function() .Call(wrap__ic_compiled_features_)
 #' was running and stopped.
 #' @noRd
 ic_runtime_shutdown_ <- function() .Call(wrap__ic_runtime_shutdown_)
+ic_runtime_workers_ <- function() .Call(wrap__ic_runtime_workers_)
 
 #' @noRd
 ic_storage_local_ <- function(path) .Call(wrap__ic_storage_local_, path)

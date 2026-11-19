@@ -10,7 +10,7 @@ static HOOK: Once = Once::new();
 
 /// extendr turns an Err into an R error by panicking and catching; keep
 /// the default hook for real panics but silence our tagged errors.
-fn quiet_hook() {
+pub(crate) fn quiet_hook() {
     HOOK.call_once(|| {
         let prev = std::panic::take_hook();
         std::panic::set_hook(Box::new(move |info| {

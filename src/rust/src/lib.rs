@@ -32,6 +32,13 @@ fn ic_runtime_shutdown_() -> bool {
     runtime::shutdown()
 }
 
+/// Worker threads of the tokio runtime (starting it if none is running).
+/// @noRd
+#[extendr]
+fn ic_runtime_workers_() -> i32 {
+    runtime::rt().metrics().num_workers() as i32
+}
+
 extendr_module! {
     mod tabularberg;
     use storage;
@@ -40,4 +47,5 @@ extendr_module! {
     fn ic_icechunk_version_;
     fn ic_compiled_features_;
     fn ic_runtime_shutdown_;
+    fn ic_runtime_workers_;
 }
