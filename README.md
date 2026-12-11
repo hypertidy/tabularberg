@@ -26,8 +26,7 @@ Experimental. The API may change.
 
 ## Install
 
-tabularberg needs a Rust toolchain, rustc 1.95 or newer (the icechunk
-crate's minimum).
+tabularberg needs a Rust toolchain, rustc 1.89 or newer.
 
 ```r
 # install.packages("pak")
