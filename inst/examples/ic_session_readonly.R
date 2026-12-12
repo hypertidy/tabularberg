@@ -9,7 +9,8 @@ ic_nodes(then)$path
 
 # a writable session collects changes until ic_commit()
 w <- ic_session_writable(repo, "main")
-ic_set(w, "zarr.json", charToRaw('{"zarr_format":3,"node_type":"group","attributes":{"edited":true}}'))
+group <- '{"zarr_format":3,"node_type":"group","attributes":{"edited":true}}'
+ic_set(w, "zarr.json", charToRaw(group))
 ic_session_info(w)$has_uncommitted_changes
 ic_discard(w)
 
