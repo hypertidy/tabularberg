@@ -1,15 +1,18 @@
 Package: tabularberg
-Title: Icechunk Transactional Array Repositories
+Title: 'Icechunk' Transactional Array Repositories
 Version: 0.1.0.9000
 Authors@R: c(
     person("Michael D.", "Sumner", email = "mdsumner@gmail.com",
-           role = c("aut", "cre")),
+           role = c("aut", "cre", "cph")),
+    person("Earthmover PBC", role = "cph",
+           comment = "Authors and copyright holders of the 'Icechunk' Rust library"),
     person("Authors of the dependency Rust crates", role = c("ctb", "cph"),
            comment = "see inst/AUTHORS")
   )
 Copyright: The Rust crates compiled into the package belong to their
     authors; see inst/AUTHORS.
-Description: Bindings to the 'Icechunk' Rust library: storage, repositories,
+Description: Bindings to the 'Icechunk' Rust library (Abernathey 2024)
+    <doi:10.5281/zenodo.13989108>: storage, repositories,
     branches, tags, snapshots, sessions, commits, conflict resolution, and
     virtual chunk references with explicit authorisation of the locations
     they point to. Sessions can be handed to other native code as bytes.
@@ -17,6 +20,7 @@ Description: Bindings to the 'Icechunk' Rust library: storage, repositories,
 License: Apache License (>= 2)
 URL: https://github.com/hypertidy/tabularberg, https://hypertidy.github.io/tabularberg/
 BugReports: https://github.com/hypertidy/tabularberg/issues
+Language: en-GB
 Encoding: UTF-8
 Roxygen: list(markdown = TRUE)
 Depends:

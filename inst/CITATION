@@ -1,0 +1,23 @@
+bibentry(
+  bibtype   = "Manual",
+  key       = "tabularberg",
+  title     = "{tabularberg}: Icechunk Transactional Array Repositories",
+  author    = person("Michael D.", "Sumner"),
+  year      = "2026",
+  note      = paste("R package version", meta$Version),
+  url       = "https://github.com/hypertidy/tabularberg",
+  textVersion = paste0(
+    "Sumner MD (2026). tabularberg: Icechunk Transactional Array ",
+    "Repositories. R package version ", meta$Version, ". ",
+    "https://github.com/hypertidy/tabularberg")
+)
+
+bibentry(
+  bibtype   = "Misc",
+  key       = "abernathey2024icechunk",
+  title     = "Icechunk: An Open-Source Transactional Storage Engine for Zarr",
+  author    = person("Ryan", "Abernathey"),
+  year      = "2024",
+  doi       = "10.5281/zenodo.13989108",
+  header    = "tabularberg binds the Icechunk Rust library; please also cite:"
+)
