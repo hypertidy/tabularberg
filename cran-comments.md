@@ -9,9 +9,10 @@ Local `R CMD check --as-cran` of the built tarball (Linux, R 4.6.2):
 
 * NOTE: "New submission"; size of tarball 13.8 MB (see Comments).
 
-Also checked: win-builder (R-devel), R-hub (linux, windows, macos-arm64,
-donttest, ubuntu-next, nosuggests) and r-universe (Linux, macOS, Windows,
-x86_64 and arm64). The only failure was R-hub's nosuggests container, which
+Also checked: win-builder (R-devel) and mac-builder (R-devel, arm64) with
+the vendored crates, and R-hub (linux, windows, macos-arm64, donttest,
+ubuntu-next, nosuggests) and r-universe (Linux, macOS, Windows, x86_64 and
+arm64). The only failure was R-hub's nosuggests container, which
 has no 'rmarkdown' installed and so cannot rebuild the vignettes; examples
 and tests passed there.
 

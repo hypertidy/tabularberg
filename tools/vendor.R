@@ -47,7 +47,10 @@ targets <- c("x86_64-unknown-linux-gnu", "aarch64-unknown-linux-gnu",
 # aws-lc-sys: the per-platform source lists in its builder, its generated-src
 # directories and its bindings, for the targets above
 awslc_lists <- c("universal", "linux_x86_64", "linux_aarch64", "apple_x86_64", "apple_aarch64", "win_x86_64")
-awslc_gen <- c("linux-x86_64", "linux-aarch64", "mac-x86_64", "win-x86_64")
+# (aws-lc names Apple arm64's generated assembly "ios-aarch64", not "mac-aarch64":
+# leaving it out builds a library missing aes_hw_* etc., which only fails at
+# dlopen on macOS arm64, as R links with -undefined dynamic_lookup.)
+awslc_gen <- c("linux-x86_64", "linux-aarch64", "mac-x86_64", "ios-aarch64", "win-x86_64")
 awslc_bind <- c("universal", gsub("-", "_", targets))
 
 stopifnot(file.exists("DESCRIPTION"), file.exists("src/rust/Cargo.lock"))
@@ -174,10 +177,16 @@ for (d in needed) {
     base <- file.path(to, "aws-lc")
     rel <- list.files(base, recursive = TRUE)
     gen_dir <- ifelse(startsWith(rel, "generated-src/"), sub("^generated-src/([^/]+).*", "\\1", rel), NA)
+    test_re <- "(_test\\.(cc|c|h)$|/test/|/testdata/|test_vectors|_tests?\\.txt$)"
     drop <- (grepl("\\.(S|asm)$", rel) & !rel %in% keep) |
       (!is.na(gen_dir) & !gen_dir %in% c(awslc_gen, "err_data.c")) |
-      grepl("(_test\\.(cc|c|h)$|/test/|/testdata/|test_vectors|_tests?\\.txt$)", rel)
+      grepl(test_re, rel)
     for (f in rel[drop]) rm_in_work(file.path(base, f))
+    # every non-test source the kept platforms' builders list must survive the
+    # pruning (aws-lc-sys's builder skips missing files without a word)
+    listed <- keep[grepl("\\.(S|asm|c|cc)$", keep) & !grepl(test_re, keep)]
+    gone <- listed[!file.exists(file.path(base, listed))]
+    if (length(gone)) stop("aws-lc-sys: pruned files its builder lists, e.g. ", paste(head(gone, 3), collapse = ", "), call. = FALSE)
     b <- list.files(file.path(to, "src"), pattern = "_crypto\\.rs$")
     for (f in b[!sub("_crypto\\.rs$", "", b) %in% awslc_bind]) rm_in_work(file.path(to, "src", f))
   }
