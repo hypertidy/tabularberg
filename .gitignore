@@ -15,3 +15,6 @@ fixtures/manifest.json
 src/rust/vendor.tar.xz
 src/rust/vendor-config.toml
 src/rust/vendor/
+*.Rcheck/
+*.tar.gz
+README.html

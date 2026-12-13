@@ -4,9 +4,11 @@
 \name{tabularberg-package}
 \alias{tabularberg}
 \alias{tabularberg-package}
-\title{tabularberg: Icechunk Transactional Array Repositories}
+\title{tabularberg: 'Icechunk' Transactional Array Repositories}
 \description{
-Bindings to the 'Icechunk' Rust library: storage, repositories, branches, tags, snapshots, sessions, commits, conflict resolution, and virtual chunk references with explicit authorisation of the locations they point to. Sessions can be handed to other native code as bytes. Chunk references of any snapshot can be read as a table.
+\if{html}{\figure{logo.svg}{options: style='float: right' alt='logo' width='120'}}
+
+Bindings to the 'Icechunk' Rust library (Abernathey 2024) \doi{10.5281/zenodo.13989108}: storage, repositories, branches, tags, snapshots, sessions, commits, conflict resolution, and virtual chunk references with explicit authorisation of the locations they point to. Sessions can be handed to other native code as bytes. Chunk references of any snapshot can be read as a table.
 }
 \seealso{
 Useful links:
@@ -18,15 +20,16 @@ Useful links:
 
 }
 \author{
-\strong{Maintainer}: Michael D. Sumner \email{mdsumner@gmail.com}
+\strong{Maintainer}: Michael D. Sumner \email{mdsumner@gmail.com} [copyright holder]
 
 Authors:
 \itemize{
-  \item Michael D. Sumner \email{mdsumner@gmail.com}
+  \item Michael D. Sumner \email{mdsumner@gmail.com} [copyright holder]
 }
 
 Other contributors:
 \itemize{
+  \item Earthmover PBC (Authors and copyright holders of the 'Icechunk' Rust library) [copyright holder]
   \item Authors of the dependency Rust crates (see inst/AUTHORS) [contributor, copyright holder]
 }
 

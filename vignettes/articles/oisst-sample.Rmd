@@ -228,9 +228,23 @@ ic_diff(built, from = list(tag = "as-virtualized"), to = list(tag = "cf-repaired
 
 ## Other readers
 
-GDAL 3.14 has an Icechunk driver and reads these repositories' metadata and
-coordinates, even from the zip in place
-(`/vsiicechunk/{/vsizip/repo-https-2026-07-07.zip}/`). Its Zarr V3 support
-does not yet decode `numcodecs.shuffle` and `numcodecs.zlib`
-([GDAL issue 14917](https://github.com/OSGeo/gdal/issues/14917)), so the
-data arrays wait on that.
+tabularberg does not use GDAL; GDAL is an independent reader of the same
+repositories. Its Icechunk driver is in GDAL's development branch, ahead of
+the first release that will include it (expected to be GDAL 3.14). It reads these repositories' metadata and coordinates, even
+from the zip in place (`/vsiicechunk/{/vsizip/repo-https-2026-07-07.zip}/`),
+and its Zarr V3 support now decodes `numcodecs.shuffle` and `numcodecs.zlib`
+([GDAL issue 14917](https://github.com/OSGeo/gdal/issues/14917)) as well as
+`numcodecs.zstd` and `imagecodecs_delta`
+([issue 15662](https://github.com/OSGeo/gdal/issues/15662)), so the codecs
+used here are no longer the obstacle. (This reflects GDAL's development
+branch in December 2026; check your GDAL version.)
+
+What differs is in the driver's handling of Icechunk repositories, not in the
+repositories. It requires a virtual source's modification time to equal the
+stored time exactly, where Icechunk only refuses sources modified after the
+repository, so it can refuse repositories that icechunk-python reads. It
+also does not yet resolve `file://` chunk locations, `vcc://` container
+locations, or a branch or snapshot chosen in the path, and the Zarr driver
+has no `imagecodecs_floatpred` (TIFF predictor 3) or V2
+`imagecodecs_delta`. Until those are settled, tabularberg reads these repositories by
+Icechunk's own rules.

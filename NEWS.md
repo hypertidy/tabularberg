@@ -1,4 +1,9 @@
-# tabularberg (development version)
+# tabularberg 0.2.0
+
+First CRAN release. The Rust crates are vendored in the source tarball, so
+it builds offline. WebAssembly (webR) installs without the Rust library (no
+network stack there). `'Icechunk'` is cited in DESCRIPTION, with an
+`inst/CITATION`; copyright holders are listed in `Authors@R`.
 
 # tabularberg 0.1.0
 

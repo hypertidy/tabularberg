@@ -1,26 +1,30 @@
+
+<!-- README.md is generated from README.Rmd. Please edit that file  -->
+
 # tabularberg <img src="man/figures/logo.png" align="right" height="290" alt="tabularberg logo" />
 
 <!-- badges: start -->
+
 <!-- badges: end -->
 
 R access to [Icechunk](https://icechunk.io) repositories: transactional,
 versioned Zarr v3 stores. tabularberg binds the Rust `icechunk` crate
-(2.3.1) through [extendr](https://extendr.rs/), and offers two ways
-in:
+(2.3.1) through [extendr](https://extendr.rs/), and offers two ways in:
 
 - **Icechunk itself:** repositories, branches, tags and history;
   read-only and writable sessions; Zarr keys; virtual chunk references
   with container authorisation and checksums; commits, rebase and
   conflict handling.
-- **The store as tables:** a DBI driver that presents a repository's
+- **The store as tables:** a DBI driver that presents a repository’s
   metadata as SQL tables (`arrays`, `sources`, `nodes`, `ancestry`, and
   one `refs_<array>` table per array, a row per chunk). These can be
   queried with SQLite, DuckDB or dbplyr, and appending to them writes
   Icechunk commits.
 
 Data is decoded elsewhere: tabularberg hands a session to
-[pizzarr](https://github.com/zarr-developers/pizzarr) (`ic_pizzarr_store()`),
-or GDAL reads the same repository (`/vsiicechunk/`).
+[pizzarr](https://github.com/zarr-developers/pizzarr)
+(`ic_pizzarr_store()`), or GDAL reads the same repository
+(`/vsiicechunk/`).
 
 Experimental. The API may change.
 
@@ -28,28 +32,28 @@ Experimental. The API may change.
 
 tabularberg needs a Rust toolchain, rustc 1.89 or newer.
 
-```r
+``` r
 # install.packages("pak")
 pak::pak("hypertidy/tabularberg")
 ```
 
 Storage backends are chosen at build time with `ICECHUNK_FEATURES`:
 
-| Tier | Storage |
-|---|---|
-| `minimal` | local file system, HTTP(S) |
-| `cloud` (default) | + S3, GCS, Azure |
-| `full` | + the AWS SDK S3 backend |
+| Tier              | Storage                    |
+|-------------------|----------------------------|
+| `minimal`         | local file system, HTTP(S) |
+| `cloud` (default) | \+ S3, GCS, Azure          |
+| `full`            | \+ the AWS SDK S3 backend  |
 
 `ic_compiled_features()` reports what a build has.
 
 ## A public store as tables
 
 No credentials are needed for this store: NOAA OISST v2.1 daily sea
-surface temperature, with each chunk a virtual reference into NOAA's
+surface temperature, with each chunk a virtual reference into NOAA’s
 netCDF files on AWS.
 
-```r
+``` r
 library(tabularberg)
 library(DBI)
 
@@ -72,22 +76,29 @@ dbGetQuery(con, "SELECT count(*) AS chunks, sum(size) / 1e9 AS gigabytes FROM re
 Filters on chunk indices (`dim_k`) are pushed down to Icechunk, through
 joins too. Only the covering chunk references are read, and on stores
 with split manifests only the covering manifests. The
-`vignette("tabularberg")` vignette continues from here. It covers dbplyr,
-a local versioned catalogue with tags and commits, and decoding a day of
-data through pizzarr.
+`vignette("tabularberg")` vignette continues from here. It covers
+dbplyr, a local versioned catalogue with tags and commits, and decoding
+a day of data through pizzarr.
 
 ## The Icechunk API
 
-```r
+``` r
+library(tabularberg)
 repo <- ic_repo_create(tempfile())
 s <- ic_session_writable(repo, "main")
 ic_set(s, "zarr.json", charToRaw('{"zarr_format":3,"node_type":"group","attributes":{}}'))
 snap <- ic_commit(s, "an empty group")
 ic_ancestry(repo, branch = "main")
+#>            snapshot_id            parent_id          written_at
+#> 1 D9D2S1S971TSVDKVE1H0 1CECHNKREP0F1RSTCMT0 2026-12-13 08:08:14
+#> 2 1CECHNKREP0F1RSTCMT0                 <NA> 2026-12-13 08:08:14
+#>                  message                        metadata
+#> 1         an empty group                              {}
+#> 2 Repository initialized {"__icechunk":{"is_root":true}}
 ```
 
 | Area | Functions |
-|---|---|
+|----|----|
 | Storage | `ic_storage_local()`, `_http()`, `_s3()`, `_gcs()`, `_azure()`, `_memory()` |
 | Repositories | `ic_repo_open()`, `ic_repo_create()`, `ic_repo_containers()`, `ic_branches()`, `ic_tags()`, `ic_ancestry()`, `ic_diff()` |
 | Sessions | `ic_session_readonly()`, `ic_session_writable()`, `ic_get()`, `ic_get_many()`, `ic_set()`, `ic_list()`, `ic_delete()` |
@@ -95,16 +106,18 @@ ic_ancestry(repo, branch = "main")
 | Commits | `ic_commit()`, `ic_amend()`, `ic_rebase()`, `ic_discard()`, `ic_session_merge()` |
 | Byte-reference tables | `ic_to_byterefs()`, `ic_repo_from_byterefs()`, `ic_byterefs_read()`, `ic_write_byterefs()`, `ic_refs_arrow()` |
 | SQL | `dbConnect(Icechunk(), ...)`, the DBI generics, dbplyr |
-| Other packages | `ic_pizzarr_store()`, `ic_session_bytes()` (pizzarr's `IcechunkStore`) |
+| Other packages | `ic_pizzarr_store()`, `ic_session_bytes()` (pizzarr’s `IcechunkStore`) |
 
-Virtual chunk containers must be authorised before their chunks are read:
-`authorize = "https://"` covers every declared `https://` container, and
-`ic_repo_containers()` lists them.
+Virtual chunk containers must be authorised before their chunks are
+read: `authorize = "https://"` covers every declared `https://`
+container, and `ic_repo_containers()` lists them.
 
 ## Related
 
 - [pizzarr](https://github.com/zarr-developers/pizzarr) decodes arrays.
   The [mdsumner/pizzarr](https://github.com/mdsumner/pizzarr) fork
-  (branch `icechunk-handoff`) adds `IcechunkStore` for its zarrs backend,
-  and the netCDF-4 shuffle and zlib codecs for its R decoder.
-- GDAL's Zarr driver reads Icechunk repositories (`/vsiicechunk/`).
+  (branch `icechunk-handoff`) adds `IcechunkStore` for its zarrs
+  backend, and the netCDF-4 shuffle and zlib codecs for its R decoder.
+- GDAL’s Icechunk driver (GDAL 3.14; read-only) reads Icechunk
+  repositories (`/vsiicechunk/`) independently of tabularberg. See the
+  OISST article for where it differs.
