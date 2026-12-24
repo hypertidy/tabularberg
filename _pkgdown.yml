@@ -12,6 +12,7 @@ articles:
     navbar: ~
     contents:
       - tabularberg
+      - articles/three-readers
       - byterefs
       - articles/oisst-sample
 

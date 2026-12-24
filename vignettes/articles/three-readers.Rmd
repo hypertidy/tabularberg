@@ -1,0 +1,274 @@
+---
+title: "Read a public Icechunk store from R, three ways"
+---
+
+<!-- Precomputed: edit three-readers.Rmd.orig, then run vignettes/precompute.R
+     (needs the network, the pizzarr branch below, and gdalraster with GDAL 3.14 or later).
+     three-readers.Rmd is generated. -->
+
+
+
+This article reads one day of sea surface temperature from a public Icechunk
+store. There is no account to create, and no file to download first. It does so
+in three ways that agree with each other:
+
+| | Reads with | Install today |
+|---|---|---|
+| 1 | tabularberg and base R | from r-universe |
+| 2 | [pizzarr](https://github.com/zarr-developers/pizzarr) | a development branch, built with Rust |
+| 3 | [gdalraster](https://firelab.github.io/gdalraster/) | the development version, with GDAL 3.14 or later |
+
+**Start with the first.** Icechunk support in the other two is new, and as of
+December 2026 it was not yet in a release of pizzarr or GDAL.
+
+## Install
+
+```r
+# RSQLite is only for the SQL query below
+install.packages(c("tabularberg", "RSQLite"), repos = c(
+  "https://hypertidy.r-universe.dev", "https://cloud.r-project.org"))
+
+# optional, for the second way (needs a Rust toolchain)
+pak::pak("mdsumner/pizzarr@codecs-shuffle-zlib")
+
+# optional, for the third way (needs GDAL 3.14 or later on your system)
+pak::pak("firelab/gdalraster")
+```
+
+tabularberg installs as a binary on Windows and macOS. On Linux it compiles, which
+needs a [Rust toolchain](https://rustup.rs) (rustc 1.89 or newer) and a minute or
+two. This article was built with:
+
+
+``` r
+for (p in c("tabularberg", "pizzarr", "gdalraster")) {
+  cat(p, format(packageVersion(p)), "\n")
+}
+#> tabularberg 0.2.0 
+#> pizzarr 0.2.2 
+#> gdalraster 2.7.0.9080
+gdalraster::gdal_version()[4]
+#> [1] "3.14.0beta2"
+```
+
+## The store
+
+The store describes NOAA's OISST v2.1: daily, on a quarter degree global grid,
+since September 1981. It holds the metadata and coordinates. The data chunks
+are *virtual*: references to byte ranges inside NOAA's own netCDF files, in a
+public bucket.
+
+
+``` r
+store <- "https://data.source.coop/ausantarctic/ausantarctic-scratch/oisst/oisst-v2.1-daily/icechunk"
+noaa <- "https://noaa-cdr-sea-surface-temp-optimum-interpolation-pds.s3.amazonaws.com/"
+```
+
+Because those chunks live somewhere else, tabularberg and pizzarr ask you to
+say that reading from `noaa` is allowed. GDAL does not ask.
+
+`sst` has one chunk per day, so a day is one small request:
+
+
+``` r
+date <- as.Date("2024-09-15")
+day <- as.integer(date - as.Date("1981-09-01")) + 1L   # counting from 1
+day
+#> [1] 15721
+```
+
+## 1. tabularberg and base R
+
+Open the repository, and choose a version of it: here, the `main` branch.
+
+
+``` r
+library(tabularberg)
+repo <- ic_repo_open(store, authorize = noaa)
+session <- ic_session_readonly(repo, branch = "main")
+```
+
+An array's metadata is JSON. It gives the shape, the chunks, and the codecs
+that were applied to each chunk.
+
+
+``` r
+meta <- jsonlite::fromJSON(rawToChar(ic_get(session, "sst/zarr.json")))
+meta$dimension_names
+#> [1] "time" "zlev" "lat"  "lon"
+meta$shape
+#> [1] 16525     1   720  1440
+meta$chunk_grid$configuration$chunk_shape
+#> [1]    1    1  720 1440
+meta$data_type
+#> [1] "int16"
+meta$codecs$name
+#> [1] "bytes"             "numcodecs.shuffle" "numcodecs.zlib"
+```
+
+Fetch the day's chunk, then undo the codecs in reverse order: zlib, the byte
+shuffle, and little-endian 16-bit integers.
+
+
+``` r
+bytes <- ic_get(session, sprintf("sst/c/%d/0/0/0", day - 1L))   # chunks count from 0
+length(bytes)
+#> [1] 653091
+
+b <- memDecompress(bytes, "gzip")               # "gzip" reads zlib too
+b <- as.vector(matrix(b, 2, byrow = TRUE))      # all low bytes, then all high bytes
+x1 <- readBin(b, "integer", 720 * 1440, size = 2, endian = "little")
+x1 <- matrix(x1, 720, 1440, byrow = TRUE)       # latitude, longitude
+```
+
+Where did those bytes come from? tabularberg also presents the references as
+SQL tables:
+
+
+``` r
+con <- DBI::dbConnect(Icechunk(), store)
+DBI::dbGetQuery(con, sprintf(
+  'SELECT path, "offset", size FROM refs_sst WHERE dim_0 = %d', day - 1L))
+#>                                                                                                                                 path
+#> 1 https://noaa-cdr-sea-surface-temp-optimum-interpolation-pds.s3.amazonaws.com/data/v2.1/avhrr/202409/oisst-avhrr-v02r01.20240915.nc
+#>   offset   size
+#> 1  58888 653091
+DBI::dbDisconnect(con)
+```
+
+## 2. pizzarr
+
+pizzarr decodes for you. Its own Icechunk store is given the container to allow:
+
+
+``` r
+z <- pizzarr::IcechunkStore$new(
+  store, virtual_chunk_containers = setNames(list(list()), noaa))
+invisible(pizzarr::zarr_open_group(z)$tree())
+#> / 
+#> ├── anom (16525, 1, 720, 1440) <i2
+#> ├── err (16525, 1, 720, 1440) <i2
+#> ├── ice (16525, 1, 720, 1440) <i2
+#> ├── lat (720) <f8
+#> ├── lon (1440) <f8
+#> ├── sst (16525, 1, 720, 1440) <i2
+#> ├── time (16525) <f8
+#> └── zlev (1) <f8
+
+s <- pizzarr::slice
+one_day <- list(s(day, day), s(1, 1), s(1, 720), s(1, 1440))   # time, zlev, lat, lon
+x2 <- drop(pizzarr::zarr_open_array(z, path = "sst")$get_item(one_day)$data)
+identical(x1, x2)
+#> [1] TRUE
+```
+
+It can also read through the tabularberg session, which is useful when you want
+a tag, a snapshot or uncommitted changes:
+
+
+``` r
+a <- pizzarr::zarr_open_array(ic_pizzarr_store(session), path = "sst")
+identical(x1, drop(a$get_item(one_day)$data))
+#> [1] TRUE
+```
+
+## 3. gdalraster
+
+GDAL counts from 0 and returns a vector with longitude varying fastest. It has
+already replaced the fill value with `NA`.
+
+
+``` r
+v <- gdalraster::mdim_read(paste0("ICECHUNK:/vsicurl/", store), "/sst",
+                           start = c(day - 1L, 0, 0, 0), count = c(1, 1, 720, 1440))
+x3 <- matrix(as.vector(v), 720, 1440, byrow = TRUE)
+```
+
+The first two return values as stored, so apply the fill value before
+comparing:
+
+
+``` r
+at <- meta$attributes
+x1[x1 == at[["_FillValue"]]] <- NA
+all.equal(x1, x3)
+#> [1] TRUE
+```
+
+## Map it
+
+The values are packed integers; the array's own attributes turn them into
+degrees.
+
+
+``` r
+sst <- x1 * at$scale_factor
+at$units
+#> [1] "Celsius"
+range(sst, na.rm = TRUE)
+#> [1] -1.80 34.89
+```
+
+To look at the Southern Ocean, make a south polar grid and look up the nearest
+OISST cell for each pixel. Base R is enough.
+
+
+``` r
+# polar stereographic on a sphere, true scale at 71S, in km
+scale <- 6371 * (1 + sin(71 * pi / 180))
+project <- function(lon, lat) {
+  r <- scale * tan((90 + lat) * pi / 360)
+  list(x = r * sin(lon * pi / 180), y = r * cos(lon * pi / 180))
+}
+edge <- project(0, -35)$y
+xy <- seq(-edge, edge, length.out = 900)
+g <- expand.grid(x = xy, y = xy)
+lat <- 2 * atan(sqrt(g$x^2 + g$y^2) / scale) * 180 / pi - 90
+lon <- (atan2(g$x, g$y) * 180 / pi) %% 360
+
+# cells are 0.25 degrees, from 90S and from 0E
+row <- floor((lat + 90) / 0.25) + 1
+col <- pmin(floor(lon / 0.25) + 1, 1440)
+map <- matrix(sst[cbind(row, col)], 900)
+map[lat > -35] <- NA
+land <- matrix(ifelse(lat <= -35, 1, NA), 900)
+
+pal <- hcl.colors(64, "Blues 3")
+lim <- c(-2, 24)
+layout(matrix(1:2, 1), widths = c(8, 1.2))
+par(mar = c(1, 1, 3, 0))
+image(xy, xy, land, col = "grey75", asp = 1, axes = FALSE, xlab = "", ylab = "",
+      useRaster = TRUE, main = paste("Sea surface temperature,", date))
+image(xy, xy, pmin(pmax(map, lim[1]), lim[2]), col = pal, zlim = lim,
+      add = TRUE, useRaster = TRUE)
+
+stations <- data.frame(
+  name = c("Casey", "Davis", "Mawson", "Macquarie Island"),
+  lon = c(110.53, 77.97, 62.87, 158.94), lat = c(-66.28, -68.58, -67.60, -54.50),
+  pos = c(2, 2, 2, 4))
+p <- project(stations$lon, stations$lat)
+points(p$x, p$y, pch = 21, bg = "#eb6834", col = "white", cex = 1.4, lwd = 2)
+text(p$x, p$y, stations$name, pos = stations$pos, cex = 0.85)
+
+par(mar = c(3, 0.5, 3, 3), las = 1)
+image(1, seq(lim[1], lim[2], length.out = 64), t(seq_len(64)), col = pal,
+      axes = FALSE, xlab = "", ylab = "", useRaster = TRUE)
+axis(4)
+mtext("°C", side = 3, line = 0.3, cex = 0.8)
+```
+
+<img src="figures/three-readers-southern-ocean-1.png" alt="South polar map of sea surface temperature on 15 September 2024, from below zero around Antarctica to over 20 degrees Celsius near 35 degrees south, with Casey, Davis, Mawson and Macquarie Island stations marked."  />
+
+Grey is land, ice shelf and anything else without a value.
+
+## Where next
+
+- Another day: change `date`. Other arrays in the same store are `anom`, `err`
+  and `ice`.
+- `vignette("tabularberg")` queries this store as SQL tables, then makes a local,
+  versioned copy of its references.
+- [One dataset, two kinds of reference](oisst-sample.html) explains virtual
+  references and authorisation, and builds a small repository in R.
+- For repositories hosted on Arraylake,
+  [arraylake](https://hypertidy.github.io/arraylake.r/) lists what your account
+  can see and opens it with the same readers.
